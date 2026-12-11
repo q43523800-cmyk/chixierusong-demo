@@ -1,0 +1,1044 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+<title>《持械入宋 · 第1集：清河村的第一夜》9:16 极简互动影游 Demo</title>
+<style>
+  :root {
+    --gold: #e6bf6e;
+    --red: #e84c4c;
+    --green: #4ad493;
+    --cyan: #5bc0ff;
+    --text: #f7f4ec;
+    --muted: #98a2b3;
+  }
+  * { box-sizing: border-box; user-select: none; -webkit-tap-highlight-color: transparent; }
+  html, body {
+    margin: 0; padding: 0; width: 100%; height: 100%;
+    background: #06080c; color: var(--text);
+    font-family: "PingFang SC", "Microsoft YaHei", system-ui, sans-serif;
+    overflow: hidden; display: flex; flex-direction: column; align-items: center; justify-content: center;
+  }
+
+  .top-bar {
+    width: 100%; max-width: 430px; padding: 6px 10px;
+    display: flex; align-items: center; justify-content: space-between; font-size: 11px; color: var(--muted);
+  }
+  .top-acts { display: flex; gap: 6px; }
+  .tbtn {
+    background: #141925; color: #d6dbe6; border: 1px solid #262f42;
+    padding: 3px 9px; border-radius: 6px; font-size: 11px; cursor: pointer;
+  }
+  .tbtn:hover, .tbtn.on { border-color: var(--gold); color: var(--gold); }
+
+  /* 9:16 Mobile Cinema Frame */
+  .phone {
+    position: relative;
+    height: calc(100vh - 44px); max-height: 840px;
+    aspect-ratio: 9 / 16; max-width: 96vw;
+    background: #000; border-radius: 26px; overflow: hidden;
+    border: 3px solid #222838;
+    box-shadow: 0 26px 75px rgba(0,0,0,0.88);
+  }
+  .phone.shake { animation: shake 0.34s cubic-bezier(.36,.07,.19,.97) both; }
+  @keyframes shake {
+    10%, 90% { transform: translate3d(-5px, 2px, 0); }
+    20%, 80% { transform: translate3d(7px, -3px, 0); }
+    30%, 50%, 70% { transform: translate3d(-8px, 4px, 0); }
+    40%, 60% { transform: translate3d(8px, -2px, 0); }
+  }
+
+  /* Cinematic Photo Buffers (Smooth 1.1s crossfade) */
+  .shot-layer { position: absolute; inset: 0; overflow: hidden; background: #000; }
+  .shot-img {
+    position: absolute; inset: 0; width: 100%; height: 100%;
+    object-fit: cover; opacity: 0; transition: opacity 1.1s ease, filter 0.35s ease;
+    transform-origin: center center;
+  }
+  .shot-img.active { opacity: 1; }
+  .shot-img.focus-dark { filter: brightness(0.68) contrast(1.15); }
+  .kb-zoom-in  { animation: kbZoomIn 30s ease-out forwards; }
+  .kb-zoom-out { animation: kbZoomOut 30s ease-out forwards; }
+  .kb-still    { animation: none !important; transform: scale(1) !important; }
+  @keyframes kbZoomIn  { from { transform: scale(1.0); } to { transform: scale(1.07); } }
+  @keyframes kbZoomOut { from { transform: scale(1.07); } to { transform: scale(1.0); } }
+
+  #fxCanvas { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: 6; }
+  .vignette {
+    position: absolute; inset: 0; z-index: 7; pointer-events: none;
+    background: linear-gradient(180deg, rgba(0,0,0,0.42) 0%, transparent 18%, transparent 66%, rgba(0,0,0,0.86) 100%);
+  }
+  #fxFlash {
+    position: absolute; inset: 0; z-index: 14; pointer-events: none; opacity: 0;
+    background: radial-gradient(circle, rgba(255,248,215,0.96), rgba(255,115,35,0.45));
+    transition: opacity 0.14s;
+  }
+  #fxTension {
+    position: absolute; inset: 0; z-index: 13; pointer-events: none; opacity: 0;
+    box-shadow: inset 0 0 105px rgba(210, 48, 48, 0.8); transition: opacity 0.3s;
+  }
+  #fxTension.on { opacity: 1; }
+
+  /* Minimal Top HUD */
+  .hud {
+    position: absolute; top: 14px; left: 12px; right: 12px; z-index: 24;
+    display: flex; justify-content: space-between; align-items: center; pointer-events: none;
+  }
+  .res-pill {
+    background: rgba(8,10,16,0.52); backdrop-filter: blur(5px);
+    border: 1px solid rgba(255,255,255,0.14); border-radius: 99px;
+    padding: 4px 11px; font-size: 11px; color: #ddd;
+  }
+  .res-pill b { color: var(--gold); }
+  .hud-btns { display: flex; gap: 5px; pointer-events: auto; }
+  .hbtn {
+    background: rgba(8,10,16,0.56); border: 1px solid rgba(230,191,110,0.34);
+    color: var(--gold); font-size: 11px; padding: 4px 9px; border-radius: 99px; cursor: pointer;
+  }
+
+  /* Subtle Butterfly Effect Notice */
+  .butterfly {
+    position: absolute; top: 52px; left: 14px; z-index: 28; pointer-events: none;
+    background: rgba(10, 14, 22, 0.82); backdrop-filter: blur(6px);
+    border-left: 3px solid var(--cyan); padding: 6px 12px; border-radius: 0 8px 8px 0;
+    font-size: 12px; color: #d8f0ff; max-width: 82%;
+    opacity: 0; transform: translateX(-14px); transition: all 0.4s ease;
+  }
+  .butterfly.show { opacity: 1; transform: translateX(0); }
+
+  /* Chapter Card */
+  .chapter-card {
+    position: absolute; top: 38%; left: 0; right: 0; z-index: 18; text-align: center;
+    pointer-events: none; opacity: 0; transition: opacity 0.7s;
+  }
+  .chapter-card.show { opacity: 1; }
+  .chapter-card .ch-sub { font-size: 11px; letter-spacing: 3px; color: var(--gold); }
+  .chapter-card .ch-title { font-size: 24px; font-weight: 900; letter-spacing: 4px; text-shadow: 0 4px 18px #000; margin-top: 5px; }
+
+  #tapAdvance { position: absolute; inset: 0; z-index: 12; cursor: pointer; }
+  #interact { position: absolute; inset: 0; z-index: 22; pointer-events: none; }
+
+  /* 1. Lightweight Single-Tap Bandage Ring (Aligned to shot07 arm 52%, 59%) */
+  .soft-tap-ring {
+    position: absolute; transform: translate(-50%, -50%); pointer-events: auto; cursor: pointer;
+    width: 88px; height: 88px; border-radius: 50%;
+    border: 2.5px solid var(--green); background: rgba(12, 32, 24, 0.56);
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+    color: #b4f7d8; font-size: 12px; font-weight: 800;
+    box-shadow: 0 0 26px rgba(74,212,147,0.55); animation: softPulse 1.6s infinite;
+  }
+  @keyframes softPulse {
+    0%, 100% { box-shadow: 0 0 0 0 rgba(74,212,147,0.55); }
+    50% { box-shadow: 0 0 0 14px rgba(74,212,147,0); }
+  }
+  .quiet-alt {
+    position: absolute; left: 50%; bottom: 108px; transform: translateX(-50%);
+    pointer-events: auto; cursor: pointer;
+    background: rgba(12, 16, 24, 0.76); border: 1px solid rgba(255,255,255,0.26);
+    color: #d8dce6; padding: 7px 18px; border-radius: 99px; font-size: 12px;
+  }
+
+  /* 2. PiP Night-Vision Watchtower Window (Act 3) */
+  .pip-win {
+    position: absolute; top: 56px; right: 12px; width: 154px; height: 100px; z-index: 23;
+    border-radius: 12px; overflow: hidden; border: 2px solid var(--green);
+    box-shadow: 0 8px 26px rgba(0,0,0,0.8); background: #04120c;
+    opacity: 0; transform: translateY(-8px); transition: all 0.5s ease; pointer-events: none;
+  }
+  .pip-win.show { opacity: 1; transform: translateY(0); }
+  .pip-win img {
+    width: 100%; height: 100%; object-fit: cover; object-position: 68% 28%;
+    filter: sepia(100%) hue-rotate(85deg) saturate(2.1) brightness(0.88);
+  }
+  .pip-cap {
+    position: absolute; top: 0; left: 0; right: 0; padding: 2px 6px;
+    background: rgba(4,16,12,0.78); font-size: 10px; font-weight: 700; color: var(--green);
+  }
+  .pip-warn {
+    position: absolute; bottom: 4px; left: 5px; right: 5px;
+    background: rgba(210,56,52,0.9); color: #fff; font-size: 10px; font-weight: 800;
+    text-align: center; padding: 2px 0; border-radius: 5px;
+  }
+  .soft-glint {
+    position: absolute; transform: translate(-50%, -50%); pointer-events: auto; cursor: pointer;
+    width: 52px; height: 52px; border-radius: 50%;
+    border: 1.5px dashed rgba(91,192,255,0.8); background: rgba(91,192,255,0.12);
+    display: flex; align-items: center; justify-content: center; animation: softPulse 1.5s infinite;
+  }
+  .soft-glint::after { content: "✦"; color: #fff; font-size: 15px; }
+  .soft-glint span {
+    position: absolute; top: 106%; white-space: nowrap; font-size: 10px;
+    background: rgba(0,0,0,0.78); color: #9fd8ff; padding: 2px 6px; border-radius: 4px;
+  }
+
+  /* 3. Hold Safety Selector (Aligned to shot04 gloved hand 42%, 76%) */
+  .safety-hold {
+    position: absolute; left: 42%; top: 76%; transform: translate(-50%, -50%);
+    pointer-events: auto; cursor: pointer;
+    width: 106px; height: 106px; border-radius: 50%;
+    background: rgba(18,12,8,0.74); border: 2px solid rgba(230,191,110,0.85);
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+    text-align: center; box-shadow: 0 0 32px rgba(230,191,110,0.5);
+  }
+  .ring-svg { position: absolute; inset: -5px; width: 116px; height: 116px; transform: rotate(-90deg); pointer-events: none; }
+
+  /* 4. Minimalist Narrative Sandbox Landmarks (Zero SLG math!) */
+  .map-spot {
+    position: absolute; transform: translate(-50%, -50%); pointer-events: auto; cursor: pointer;
+    display: flex; flex-direction: column; align-items: center; gap: 5px;
+  }
+  .map-ring {
+    width: 64px; height: 64px; border-radius: 50%;
+    border: 2.5px solid var(--gold); background: rgba(230,191,110,0.18);
+    display: flex; align-items: center; justify-content: center; font-size: 22px;
+    box-shadow: 0 0 24px rgba(230,191,110,0.5); animation: softPulse 1.5s infinite;
+  }
+  .map-tag {
+    background: rgba(8,10,16,0.86); border: 1px solid var(--gold); color: var(--gold);
+    padding: 3px 10px; border-radius: 99px; font-size: 12px; font-weight: 800; white-space: nowrap;
+  }
+
+  /* 5. Clean 5s Rapid-Tap Catharsis (ZERO ads/payments!) */
+  .slap-score {
+    position: absolute; top: 64px; left: 16px; z-index: 23; pointer-events: none;
+  }
+  .slap-score b { font-size: 38px; color: var(--gold); line-height: 1; text-shadow: 0 3px 12px #000; }
+  .slap-score div { font-size: 11px; color: #ffcf87; margin-top: 2px; }
+  .cheek-ring {
+    position: absolute; left: 50%; top: 43%; transform: translate(-50%, -50%);
+    width: 86px; height: 86px; border-radius: 50%; pointer-events: none;
+    border: 2.5px solid var(--gold); box-shadow: 0 0 24px rgba(230,191,110,0.65);
+    transition: transform 0.06s;
+  }
+  .slap-btn {
+    position: absolute; left: 50%; bottom: 108px; transform: translateX(-50%);
+    pointer-events: auto; cursor: pointer;
+    width: 96px; height: 96px; border-radius: 50%;
+    background: rgba(230,191,110,0.92); border: 3px solid #fff;
+    color: #1a1104; font-size: 16px; font-weight: 900;
+    display: flex; align-items: center; justify-content: center;
+    box-shadow: 0 0 28px rgba(230,191,110,0.6);
+  }
+  .slap-btn:active { transform: translateX(-50%) scale(0.9); }
+
+  /* 6. Hold-Breath Sniper (Aligned to shot09 burning gate cavalry 52%-86%, 36%) */
+  .breath-layer { position: absolute; inset: 0; pointer-events: auto; cursor: crosshair; }
+  .enemy-dot {
+    position: absolute; transform: translate(-50%, -50%); pointer-events: none;
+    width: 42px; height: 42px; border-radius: 50%;
+    border: 2px solid rgba(255,130,60,0.92); background: rgba(255,80,30,0.24);
+    display: flex; align-items: center; justify-content: center; font-size: 10px; font-weight: 800;
+  }
+  .reticle {
+    position: absolute; transform: translate(-50%, -50%); pointer-events: none;
+    width: 66px; height: 66px; border-radius: 50%; border: 2px solid rgba(255,255,255,0.75);
+    transition: border-color 0.15s, width 0.2s, height 0.2s;
+  }
+  .reticle.steady { border-color: var(--green); width: 52px; height: 52px; box-shadow: 0 0 22px rgba(74,212,147,0.65); }
+  .reticle::before, .reticle::after { content: ""; position: absolute; background: rgba(255,255,255,0.65); }
+  .reticle::before { left: 0; right: 0; top: 50%; height: 1px; }
+  .reticle::after  { top: 0; bottom: 0; left: 50%; width: 1px; }
+  .breath-hint {
+    position: absolute; left: 50%; bottom: 112px; transform: translateX(-50%);
+    pointer-events: none; background: rgba(8,12,18,0.82); border: 1px solid var(--gold);
+    padding: 7px 15px; border-radius: 99px; font-size: 12px; font-weight: 700; color: var(--gold); white-space: nowrap;
+  }
+
+  /* Cinema Subtitles */
+  .sub-area {
+    position: absolute; left: 16px; right: 16px; bottom: 24px; z-index: 20;
+    display: flex; flex-direction: column; align-items: center; pointer-events: none;
+  }
+  .cd-track {
+    width: 185px; height: 3px; background: rgba(255,255,255,0.18); border-radius: 99px;
+    overflow: hidden; margin-bottom: 8px; opacity: 0; transition: opacity 0.2s;
+  }
+  .cd-track.show { opacity: 1; }
+  .cd-fill { height: 100%; width: 100%; background: linear-gradient(90deg, var(--red), var(--gold)); }
+  .speaker { font-size: 12px; font-weight: 800; color: var(--gold); letter-spacing: 1px; margin-bottom: 3px; text-shadow: 0 2px 6px #000; }
+  .sub-line { font-size: 15.5px; font-weight: 500; line-height: 1.48; text-align: center; color: #fff; text-shadow: 0 2px 8px #000, 0 0 4px #000; }
+  .tap-hint { font-size: 10px; color: rgba(255,255,255,0.38); margin-top: 5px; }
+  .prog { position: absolute; left: 0; right: 0; bottom: 0; height: 3px; z-index: 25; background: rgba(255,255,255,0.12); }
+  .prog-fill { height: 100%; width: 0%; background: var(--gold); transition: width 0.5s; }
+
+  /* Covers & Modals */
+  .cover {
+    position: absolute; inset: 0; z-index: 35;
+    background: linear-gradient(180deg, rgba(6,8,14,0.38) 0%, rgba(6,8,14,0.93) 100%);
+    display: flex; flex-direction: column; align-items: center; justify-content: flex-end;
+    text-align: center; padding: 24px 20px 36px; overflow-y: auto;
+  }
+  .cover.hide { display: none; }
+  .play-btn {
+    margin-top: 14px; width: 86%; padding: 12px 0; border-radius: 99px;
+    border: 1.5px solid var(--gold); background: rgba(230,191,110,0.2);
+    color: var(--gold); font-size: 15px; font-weight: 800; cursor: pointer; letter-spacing: 1px;
+  }
+  .play-btn:hover { background: var(--gold); color: #111; }
+  .sub-btn {
+    margin-top: 8px; width: 86%; padding: 9px 0; border-radius: 99px;
+    border: 1px solid rgba(255,255,255,0.24); background: rgba(15,19,28,0.75);
+    color: #ddd; font-size: 12px; cursor: pointer;
+  }
+  .bf-list {
+    width: 92%; background: rgba(16,22,34,0.82); border: 1px solid rgba(91,192,255,0.3);
+    border-radius: 10px; padding: 9px 12px; text-align: left; font-size: 11.5px; line-height: 1.75;
+    color: #cde8ff; margin: 8px 0;
+  }
+
+  .modal {
+    position: absolute; inset: 0; z-index: 45; background: rgba(4,6,10,0.9);
+    backdrop-filter: blur(5px); display: none; align-items: center; justify-content: center; padding: 14px;
+  }
+  .modal.show { display: flex; }
+  .mcard {
+    width: 100%; max-height: 86%; overflow-y: auto;
+    background: #121723; border: 1px solid rgba(230,191,110,0.38); border-radius: 14px; padding: 14px 16px;
+  }
+  .mhead { display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid #222a3c; padding-bottom: 8px; margin-bottom: 10px; }
+  .mhead b { color: var(--gold); font-size: 14px; }
+  .tree-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 7px; }
+  .tnode { padding: 8px; border-radius: 8px; border: 1px solid #2a3347; background: #181f2e; font-size: 11px; text-align: left; }
+  .tnode.open { border-color: var(--gold); cursor: pointer; }
+  .tnode.lock { opacity: 0.4; }
+</style>
+</head>
+<body>
+  <div class="top-bar">
+    <span style="color:var(--gold);font-weight:700;">《持械入宋》第1集 · 慢节奏轻交互版</span>
+    <div class="top-acts">
+      <button class="tbtn on" id="btnVoice" onclick="toggleVoice()">🔊 配音</button>
+      <button class="tbtn" onclick="restart()">🔄 重播</button>
+    </div>
+  </div>
+
+  <div class="phone" id="phone">
+    <div class="shot-layer">
+      <img id="imgA" class="shot-img active" src="shots/shot01_crash.jpg" alt="" />
+      <img id="imgB" class="shot-img" src="" alt="" />
+    </div>
+    <canvas id="fxCanvas"></canvas>
+    <div class="vignette"></div>
+    <div id="fxFlash"></div>
+    <div id="fxTension"></div>
+
+    <!-- Ultra-Minimal HUD -->
+    <div class="hud">
+      <div class="res-pill" id="resPill">🔫 余弹 <b>12</b> ｜ 🩹 纱布 <b>3</b></div>
+      <div class="hud-btns">
+        <button class="hbtn" onclick="openModal('mapPeekModal')">🗺️ 局势</button>
+        <button class="hbtn" onclick="openModal('treeModal')">回溯</button>
+        <button class="hbtn" id="btnPause" onclick="togglePause()">⏸</button>
+      </div>
+    </div>
+
+    <!-- PiP Watchtower Window (Slides in smoothly during Act 3) -->
+    <div class="pip-win" id="pipWin">
+      <img src="shots/shot09_sniper_climax.jpg" alt="" />
+      <div class="pip-cap">望楼视角 · 实时</div>
+      <div class="pip-warn">墙外埋伏 6 名刺客</div>
+    </div>
+
+    <div class="butterfly" id="bfToast"></div>
+    <div class="chapter-card" id="chCard">
+      <div class="ch-sub" id="chSub"></div>
+      <div class="ch-title" id="chTitle"></div>
+    </div>
+
+    <div id="tapAdvance" onclick="advanceLine()"></div>
+    <div id="interact"></div>
+
+    <div class="sub-area">
+      <div class="cd-track" id="cdTrack"><div class="cd-fill" id="cdFill"></div></div>
+      <div class="speaker" id="speaker"></div>
+      <div class="sub-line" id="subLine"></div>
+      <div class="tap-hint" id="tapHint">自动播放 · 轻点画面切下一句</div>
+    </div>
+    <div class="prog"><div class="prog-fill" id="progFill"></div></div>
+
+    <!-- Start Cover -->
+    <div class="cover" id="startCover">
+      <div style="font-size:11px;letter-spacing:3px;color:var(--gold);">第一集 · 9:16 沉浸互动影游</div>
+      <div style="font-size:34px;font-weight:900;letter-spacing:5px;margin-top:6px;">持械入宋</div>
+      <div style="font-size:13px;color:#d6dce8;margin-top:6px;">清河村的第一夜</div>
+      <button class="play-btn" onclick="startEpisode()">▶ 开始看剧</button>
+    </div>
+
+    <!-- End / BE Cover -->
+    <div class="cover hide" id="endCover">
+      <div id="endBody" style="width:100%;"></div>
+    </div>
+
+    <!-- Modal: Quick Narrative Board Peek (Can open anytime during drama!) -->
+    <div class="modal" id="mapPeekModal">
+      <div class="mcard">
+        <div class="mhead">
+          <b>🗺️ 清河村当前局势（播片中随时可看）</b>
+          <button class="tbtn" onclick="closeModal('mapPeekModal')">继续看剧</button>
+        </div>
+        <div style="position:relative;border-radius:10px;overflow:hidden;border:1px solid rgba(230,191,110,0.35);">
+          <img src="shots/shot11_map_clean.jpg" style="width:100%;display:block;max-height:360px;object-fit:cover;" alt="" />
+        </div>
+        <div id="mapStatusText" style="font-size:12px;color:#cfd6e3;line-height:1.7;margin-top:10px;"></div>
+      </div>
+    </div>
+
+    <!-- Modal: Story Tree Rollback -->
+    <div class="modal" id="treeModal">
+      <div class="mcard">
+        <div class="mhead">
+          <b>🗺️ 故事线回溯图谱（带物资状态快照）</b>
+          <button class="tbtn" onclick="closeModal('treeModal')">关闭</button>
+        </div>
+        <div class="tree-grid" id="treeGrid"></div>
+      </div>
+    </div>
+  </div>
+
+<script>
+/* ================= Real Edge-Neural MP3 Audio + SFX ================= */
+const AC = window.AudioContext || window.webkitAudioContext;
+let actx = null, voiceOn = true;
+const voiceAudio = new Audio();
+function initAudio() { if (!actx) actx = new AC(); if (actx.state === "suspended") actx.resume(); }
+function stopVoice() { voiceAudio.onended = null; voiceAudio.onerror = null; voiceAudio.pause(); voiceAudio.currentTime = 0; }
+function playVoice(vid, onDone) {
+  if (!voiceOn || !vid) return false;
+  stopVoice();
+  let done = false;
+  const fin = () => { if (!done) { done = true; if (onDone) onDone(); } };
+  voiceAudio.src = `voices_v2/${vid}.mp3`;
+  voiceAudio.onended = fin; voiceAudio.onerror = fin;
+  voiceAudio.play().catch(fin);
+  return true;
+}
+function sfxShot() {
+  initAudio(); const t = actx.currentTime;
+  const b = actx.createBuffer(1, actx.sampleRate * 0.45, actx.sampleRate);
+  const d = b.getChannelData(0);
+  for (let i = 0; i < d.length; i++) d[i] = (Math.random()*2-1) * Math.exp(-i/(actx.sampleRate*0.075));
+  const n = actx.createBufferSource(); n.buffer = b;
+  const f = actx.createBiquadFilter(); f.type = "lowpass"; f.frequency.setValueAtTime(1900, t); f.frequency.exponentialRampToValueAtTime(170, t+0.4);
+  const g = actx.createGain(); g.gain.setValueAtTime(0.9, t); g.gain.exponentialRampToValueAtTime(0.01, t+0.44);
+  n.connect(f); f.connect(g); g.connect(actx.destination); n.start(t);
+}
+function sfxHeartbeat(p = 62) {
+  initAudio(); const t = actx.currentTime;
+  [0, 0.17].forEach((dt, i) => {
+    const o = actx.createOscillator(), g = actx.createGain();
+    o.type = "sine"; o.frequency.setValueAtTime(i ? p-12 : p, t+dt);
+    g.gain.setValueAtTime(0.3, t+dt); g.gain.exponentialRampToValueAtTime(0.001, t+dt+0.14);
+    o.connect(g); g.connect(actx.destination); o.start(t+dt); o.stop(t+dt+0.15);
+  });
+}
+function sfxSlash() {
+  initAudio(); const t = actx.currentTime;
+  const o = actx.createOscillator(), g = actx.createGain();
+  o.type = "sawtooth"; o.frequency.setValueAtTime(840, t); o.frequency.exponentialRampToValueAtTime(130, t+0.16);
+  g.gain.setValueAtTime(0.22, t); g.gain.exponentialRampToValueAtTime(0.005, t+0.18);
+  o.connect(g); g.connect(actx.destination); o.start(t); o.stop(t+0.2);
+}
+function sfxDrum() {
+  initAudio(); const t = actx.currentTime;
+  const o = actx.createOscillator(), g = actx.createGain();
+  o.type = "sine"; o.frequency.setValueAtTime(72, t); o.frequency.exponentialRampToValueAtTime(30, t+0.25);
+  g.gain.setValueAtTime(0.32, t); g.gain.exponentialRampToValueAtTime(0.005, t+0.28);
+  o.connect(g); g.connect(actx.destination); o.start(t); o.stop(t+0.3);
+}
+function sfxPing(f = 780) {
+  initAudio(); const t = actx.currentTime;
+  const o = actx.createOscillator(), g = actx.createGain();
+  o.type = "sine"; o.frequency.setValueAtTime(f, t);
+  g.gain.setValueAtTime(0.15, t); g.gain.exponentialRampToValueAtTime(0.001, t+0.12);
+  o.connect(g); g.connect(actx.destination); o.start(t); o.stop(t+0.13);
+}
+
+/* ================= Slow-Paced Cohesive Script + Lightweight Interactions ================= */
+const SCENES = {
+  /* 第一幕：从容铺垫穿越与关键物资（子弹 + 无菌纱布） */
+  S1_CRASH: {
+    title: "1. 陌路边陲", shot: "shots/shot01_crash.jpg", kb: "kb-zoom-in",
+    chapter: { sub: "北宋 · 宣和六年", title: "第一幕 · 清河借宿" },
+    lines: [
+      { v: "e01", sp: "旁白", t: "北宋宣和六年，西北边陲。距离靖康之变，只剩三年。", sfx: "drum" },
+      { v: "e02", sp: "王浩川", t: "队长，北斗彻底失联了，电台里连一点现代频段都没有。", shot: "shots/shot13_radio_dead.jpg", kb: "kb-zoom-in" },
+      { v: "e03", sp: "马振邦", t: "真让那道白光给整穿越了？山谷底下那个土墙村子，挂的是大宋边旗。", shot: "shots/shot01_crash.jpg", kb: "kb-zoom-out" },
+      { v: "e04", sp: "林昭（你）", t: "先去半山破庙清点家底。摸清状况前，谁也不准露怯。" }
+    ],
+    next: "S2_AMMO"
+  },
+  S2_AMMO: {
+    title: "2. 破庙点弹", shot: "shots/shot02_ammo.jpg", kb: "kb-zoom-out",
+    lines: [
+      { v: "e05", sp: "马振邦", t: "全队加起来只剩十二发步枪弹，外加长风身上三发狙击弹。" },
+      { v: "e06", sp: "陈素", t: "医疗包里青霉素和急救纱布，满打满算也只够救三个人。" },
+      { v: "e06b", sp: "陈素", t: "这种无菌纱布和青霉素，在大宋可没处买，用一份就少一份。" },
+      { v: "e07", sp: "林昭（你）", t: "记住这条死规矩：现代火器打一颗少一颗，不到万不得已，绝不鸣枪，绝不暴露底牌。" }
+    ],
+    next: "S3_BANDAGE"
+  },
+
+  /* 第 1 个交互点：极轻单点 · 递出关键物资无菌纱布！（先看 shot14 端粥+发炎伤口，精准对齐 75%, 66%） */
+  S3_BANDAGE: {
+    title: "3. 纱布羁绊", shot: "shots/shot14_porridge_wound.jpg", kb: "kb-still",
+    lines: [
+      { v: "e08", sp: "旁白", t: "入夜寒风刺骨，五人换下显眼装备进村借宿。老村长二话不说，端出了家里最后半锅热粥。" },
+      { v: "e09", sp: "老村长", t: "几位壮士是从西边逃难来的吧？天寒，喝口热粥暖暖身子。村里穷，别嫌弃。" },
+      { v: "e10", sp: "陈素", t: "老丈，你胳膊上这道刀口都化脓了！快坐下，我用干净纱布帮你清创包扎。" },
+      { v: "e10b", sp: "陈素", t: "队长，伤口已经发炎了。咱们珍贵的无菌纱布和消炎药……给不给老丈用？" }
+    ],
+    lightBandage: true
+  },
+  S3_AFTER_USE: {
+    title: "3a. 舍药救人", shot: "shots/shot07_chensu_heal.jpg", kb: "kb-zoom-in",
+    lines: [
+      { v: "e11_used", sp: "老村长", t: "哎哟，这白布贴上去凉丝丝的，一点不疼了！恩人啊，以后清河村就是你们的家！", bf: "消耗 1 份无菌纱布，老村长彻底信任你们" },
+      { v: "e12", sp: "马振邦", t: "老丈您放心，这村里铁匠铺还在吧？明儿我帮乡亲们改一批硬弩，看那帮孙子还敢不敢来！" },
+      { v: "e13", sp: "王浩川", t: "嘘——别出声，院外有灯笼光，来了个官府打扮的人。", sfx: "drum", shot: "shots/shot15_lantern_gate.jpg", kb: "kb-zoom-in" }
+    ],
+    next: "S4_CLERK"
+  },
+  S3_AFTER_KEEP: {
+    title: "3b. 留药应急", shot: "shots/shot07_chensu_heal.jpg", kb: "kb-zoom-in",
+    lines: [
+      { v: "e11_kept", sp: "陈素", t: "对不住老丈，药得留着应急，我用干净布条先帮您把血止住。", bf: "保住了 3 份现代医疗包，留作后手" },
+      { v: "e11_kept2", sp: "老村长", t: "无妨无妨，出门在外都不容易，老汉皮糙肉厚，扛得住。" },
+      { v: "e13", sp: "王浩川", t: "嘘——别出声，院外有灯笼光，来了个官府打扮的人。", sfx: "drum", shot: "shots/shot15_lantern_gate.jpg", kb: "kb-zoom-in" }
+    ],
+    next: "S4_CLERK"
+  },
+
+  /* 第二幕：师爷夜访 + 画中画望楼视角 + 非阻断灯笼微光观察 */
+  S4_CLERK: {
+    title: "4. 师爷夜访", shot: "shots/shot08_spy_threat.jpg", kb: "kb-still",
+    chapter: { sub: "戌时 · 庭院暗流", title: "第二幕 · 望楼暗哨" },
+    pipStartLine: 2,
+    optionalGlint: { x: 19, y: 61, startLine: 3, label: "灯笼暗记" },
+    dynamicLines: (s) => [
+      { v: "e14", sp: "押粮师爷", t: "深夜叨扰。在下县衙押粮师爷，奉知县手令，连夜核查清河村丁口与存粮。" },
+      s.usedBandage
+        ? { v: "e15_warm", sp: "老村长", t: "师爷，这几位刚才救了老汉一命，是老汉的恩人，绝不是什么逃兵！" }
+        : { v: "e15", sp: "老村长", t: "师爷大驾光临……这几位是老汉远房亲戚，刚来投奔，绝不是外人。" },
+      { v: "e16b", sp: "谢长风（耳麦）", t: "队长，望楼夜视镜看到墙外蹲着六个带刀的西夏刺客——这师爷带了杀手！", sfx: "drum" },
+      { v: "e16", sp: "押粮师爷", t: "哦？远房亲戚个个精壮如狼，衣料裁剪更是闻所未闻。老村长，私藏逃兵可是满门抄斩的罪过。" },
+      { v: "e18b", sp: "林昭（你）", t: "先稳住别打草惊蛇，盯紧他手里的灯笼和墙外动静。" },
+      { v: "e18", sp: "押粮师爷", t: "天亮？呵……今夜风高物燥，林壮士还是先祈祷能平安熬过亥时吧。告辞。" }
+    ],
+    next: "S5_RAID"
+  },
+
+  /* 第三幕：马匪夜袭 + 长按保险栓破戒抉择 */
+  S5_RAID: {
+    title: "5. 马匪夜袭", shot: "shots/shot03_raid.jpg", kb: "kb-zoom-out",
+    chapter: { sub: "亥时 · 血火清河", title: "第三幕 · 破戒与底牌" },
+    lines: [
+      { v: "e20", sp: "谢长风", t: "队长！师爷刚出村口不到半刻，谷口火把全亮了——几十号西夏马匪直扑村里！", sfx: "drum" },
+      { v: "e21", sp: "马振邦", t: "操！那师爷真是内鬼！把全村老小的藏身处全卖给马匪了！" },
+      { v: "e22", sp: "林昭（你）", t: "老村长一家还在广场那边！抄家伙，下院救人！" }
+    ],
+    next: "S6_DILEMMA"
+  },
+  S6_DILEMMA: {
+    title: "6. 保险栓抉择", shot: "shots/shot04_dilemma.jpg", kb: "kb-still",
+    lines: [
+      { v: "e23", sp: "马匪头目", t: "老东西！敢藏粮食？今晚全村男女老少，一个不留！", sfx: "drum" },
+      { v: "e24", sp: "老村长", t: "壮士快走！别管老汉，带着大伙往后山逃啊——！" },
+      { v: "e25", sp: "王浩川", t: "队长！马匪人多马快，硬冲肉搏咱们必有人重伤……可一开枪，全村都得看见现代火器！" },
+      { v: "e26", sp: "林昭（你）", t: "刀已经架在老村长脖子上了……我的手指，就搭在保险栓上。" }
+    ],
+    safetyChoice: { holdSec: 1.6, timeoutSec: 7.5, onBreak: "S7A_GUN", onKeep: "S7B_STEALTH" }
+  },
+
+  S7A_GUN: {
+    title: "7A. 破戒鸣枪", shot: "shots/shot05_branchA_gun.jpg", kb: "kb-zoom-out",
+    lines: [
+      { v: "e27a", sp: "旁白", t: "清脆的保险弹开声在暗夜响起。林昭一步踏出暗巷，扣动了扳机。", sfx: "shot", flash: true },
+      { v: "e28a", sp: "林昭（你）", t: "谢长风压制左翼！点射惊马，把老村长救出来！", sfx: "shot", flash: true },
+      { v: "e29a", sp: "马匪头目", t: "天雷？！这村里有妖人使天雷！快撤——！" },
+      { v: "e31a", sp: "王浩川", t: "队长，匪徒暂时惊退了，但村口暗处刚才飞起一只信鸽——那师爷肯定看见咱们开枪了！", bf: "枪声惊动暗探，信鸽已飞往汴京", shot: "shots/shot18_pigeon_night.jpg", kb: "kb-zoom-out" }
+    ],
+    next: "S8_BOARD"
+  },
+  S7B_STEALTH: {
+    title: "7B. 暗巷潜杀", shot: "shots/shot06_branchB_stealth.jpg", kb: "kb-zoom-in",
+    lines: [
+      { v: "e27b", sp: "旁白", t: "林昭缓缓松开了扳机。为了保住五个人最后的底牌，他选择了一条更血腥的路。" },
+      { v: "e28b", sp: "林昭（你）", t: "收枪！上战术匕首！老马跟我从侧巷摸过去，先捂嘴放倒哨兵！", sfx: "slash" },
+      { v: "e29b", sp: "马振邦", t: "唔——操！胳膊挨了这孙子一刀！不过老子把他下巴卸了，老村长救下来了！", sfx: "slash" },
+      { v: "e31b", sp: "陈素", t: "老马伤口见骨了！必须立刻打一针青霉素，否则在这古代破伤风会要了你的命！", bf: "守住底牌，但马振邦负伤耗掉 1 份医疗包" }
+    ],
+    next: "S8_BOARD"
+  },
+
+  /* 极简叙事推演沙盘（顺应剧情点选下一幕切给谁，0 复杂战力计算！） */
+  S8_BOARD: {
+    title: "8. 局势切线", shot: "shots/shot11_map_clean.jpg", kb: "kb-still",
+    lines: [
+      { v: "e32_board", sp: "林昭（你）", t: "离亥时三刻大队攻门还有半个时辰。打开清河村局势图，决定先切哪条线。" }
+    ],
+    narrativeBoard: true
+  },
+  S8_FORGE: {
+    title: "8a. 工坊改弩", shot: "shots/shot16_forge_crossbow.jpg", kb: "kb-zoom-in",
+    lines: [
+      { v: "e32_forge", sp: "马振邦", t: "好嘞！有你盯着，这十二具连发清河弩肯定赶在攻门前完工！", bf: "先切铁匠铺：清河连弩赶工完成" }
+    ],
+    next: "S9_SLAP"
+  },
+  S8_TOWER: {
+    title: "8b. 望楼校枪", shot: "shots/shot09_sniper_climax.jpg", kb: "kb-zoom-in",
+    lines: [
+      { v: "e32_tower", sp: "谢长风", t: "我已提前测好谷口风速，等大当家露头，瞄准稳如泰山。", bf: "先切望楼：狙击屏息更稳、命中更容易" }
+    ],
+    next: "S9_SLAP"
+  },
+
+  /* 轻量解压：4.5秒限时狂点连击出气（先在粮仓火光前抓获，动手时切特写！） */
+  S9_SLAP: {
+    title: "9. 擒获恶吏", shot: "shots/shot17_granary_catch.jpg", kb: "kb-zoom-in",
+    lines: [
+      { v: "e32_slap1", sp: "押粮师爷", t: "哈哈哈！你们这几个不知死活的外乡人，粮仓已经被我点着了，等死吧！" },
+      { v: "e32_slap2", sp: "林昭（你）", t: "老马，按住这个通敌的狗东西——大伙受的窝囊气，先讨点利息！" }
+    ],
+    slapMini: { duration: 4.5, next: "S9_SLAP_END" }
+  },
+  S9_SLAP_END: {
+    title: "9b. 押入祠堂", shot: "shots/shot12_clerk_recoil.jpg", kb: "kb-zoom-out",
+    lines: [
+      { v: "e32_slap3", sp: "马振邦", t: "痛快！把这细作捆去祠堂，全员上木墙迎敌！" }
+    ],
+    next: "S10_SNIPER"
+  },
+
+  /* 第四幕：望楼屏息狙击高潮 */
+  S10_SNIPER: {
+    title: "10. 望楼屏息", shot: "shots/shot09_sniper_climax.jpg", kb: "kb-still",
+    chapter: { sub: "亥时三刻 · 生死一枪", title: "第四幕 · 望楼屏息" },
+    lines: [
+      { v: "e33", sp: "旁白", t: "亥时三刻，山谷号角凄厉。西夏大当家亲率百余铁骑，举着火把猛攻清河村木门。", sfx: "drum" },
+      { v: "e34", sp: "马振邦", t: "队长！寨门着火了！乡亲们手里只有农具和几具土弩，顶不住三轮冲锋！" },
+      { v: "e35", sp: "谢长风", t: "我已上望楼。风速西南三级，火把正中骑白马的那个就是西夏大当家。" },
+      { v: "e36", sp: "林昭（你）", t: "打蛇打七寸。只要一枪撂倒他，这群乌合之众立刻炸营。长风，屏息——瞄准！" }
+    ],
+    breathSniper: { duration: 8.5, onHit: "S11_DAWN", onMiss: "BE_FALL" }
+  },
+
+  BE_FALL: {
+    title: "BE · 清河陷落", shot: "shots/shot03_raid.jpg", kb: "kb-zoom-in",
+    lines: [
+      { v: "e37be", sp: "旁白", t: "子弹擦过敌酋肩甲。重骑趁势撞碎燃烧的木门，清河村化作火海，五人小队折戟宣和边陲。", sfx: "drum" }
+    ],
+    isBE: true, rollbackTo: "S10_SNIPER"
+  },
+
+  S11_DAWN: {
+    title: "11. 破晓新局", shot: "shots/shot19_sniper_hit_rout.jpg", kb: "kb-zoom-out",
+    chapter: { sub: "黎明 · 清河立足", title: "终幕 · 大宋新局" },
+    dynamicLines: (s) => [
+      { v: "e38", sp: "旁白", t: "一声沉闷的枪响划破夜空。白马敌酋轰然坠地，西夏骑兵群龙无首，在黎明前彻底溃散。" },
+      s.branch === "gun"
+        ? { v: "e39a", sp: "王浩川", t: "天亮了，清河村守住了。但昨晚那只飞鸽，恐怕已经把‘天雷妖器’的消息送往汴京皇城司。", shot: "shots/shot10_dawn_finale.jpg", kb: "kb-zoom-out" }
+        : { v: "e39b", sp: "陈素", t: "天亮了……乡亲们都在寨门外等着跟你学本事。咱们的底牌，也完完整整保住了。", shot: "shots/shot10_dawn_finale.jpg", kb: "kb-zoom-out" },
+      { v: "e40", sp: "林昭（你）", t: "从今天起，清河村就是我们的根据地。造清河弩，练乡勇，距靖康之变还有三年——咱们改写历史！" },
+      { v: "e41", sp: "旁白", t: "第一集完。下集预告：县城急报入京，皇城司密探南下清河村……", shot: "shots/shot20_imperial_decree.jpg", kb: "kb-zoom-in" }
+    ],
+    isEnding: true
+  }
+};
+
+/* ================= Runtime State & Slower Natural Pacing ================= */
+const INIT_STATE = { ammo: 12, med: 3, usedBandage: false, spottedLantern: false, branch: null, boardPick: null, slapCount: 0, sniperHit: false, butterflies: [] };
+let st = clone(INIT_STATE);
+let curSceneId = null, curLines = [], lineIdx = 0, lineTimer = null, playToken = 0;
+let paused = false, inInteract = false, activeImgBuf = "A", scenesVisited = 0;
+let activeInterval = null, unlockedSnapshots = {};
+
+function clone(o) { return JSON.parse(JSON.stringify(o)); }
+function updateHUD() {
+  document.getElementById("resPill").innerHTML = `🔫 余弹 <b>${st.ammo}</b> ｜ 🩹 纱布 <b>${st.med}</b>`;
+}
+function showBF(text) {
+  if (!st.butterflies.includes(text)) st.butterflies.push(text);
+  const el = document.getElementById("bfToast");
+  el.textContent = "🦋 " + text; el.classList.add("show");
+  clearTimeout(el._t); el._t = setTimeout(() => el.classList.remove("show"), 3400);
+}
+function fxHit(flash = false, tension = false) {
+  const p = document.getElementById("phone");
+  p.classList.remove("shake"); void p.offsetWidth; p.classList.add("shake");
+  if (flash) { const f = document.getElementById("fxFlash"); f.style.opacity = "1"; setTimeout(() => f.style.opacity = "0", 130); }
+  if (tension) { const r = document.getElementById("fxTension"); r.classList.add("on"); setTimeout(() => r.classList.remove("on"), 500); }
+  if (navigator.vibrate) navigator.vibrate(55);
+}
+function switchShot(src, kbClass) {
+  const nextBuf = activeImgBuf === "A" ? "B" : "A";
+  const curEl = document.getElementById("img" + activeImgBuf);
+  const nxtEl = document.getElementById("img" + nextBuf);
+  nxtEl.className = "shot-img"; nxtEl.src = src; void nxtEl.offsetWidth;
+  nxtEl.className = "shot-img active " + (kbClass || "kb-zoom-in");
+  curEl.classList.remove("active"); activeImgBuf = nextBuf;
+}
+function curImgEl() { return document.getElementById("img" + activeImgBuf); }
+
+function playScene(sceneId, restoreSnap = false) {
+  clearTimeout(lineTimer); clearInterval(activeInterval); stopVoice(); playToken++;
+  inInteract = false;
+  document.getElementById("interact").innerHTML = "";
+  document.getElementById("cdTrack").classList.remove("show");
+  document.getElementById("fxTension").classList.remove("on");
+  document.getElementById("pipWin").classList.remove("show");
+  document.getElementById("endCover").classList.add("hide");
+  document.getElementById("tapHint").style.opacity = "1";
+
+  if (restoreSnap && unlockedSnapshots[sceneId]) {
+    st = clone(unlockedSnapshots[sceneId]);
+    updateHUD(); showBF("已回溯至该节点状态快照");
+  } else if (!unlockedSnapshots[sceneId]) {
+    unlockedSnapshots[sceneId] = clone(st);
+  }
+
+  curSceneId = sceneId; scenesVisited++;
+  document.getElementById("progFill").style.width = Math.min(100, (scenesVisited / 11) * 100) + "%";
+
+  const sc = SCENES[sceneId];
+  switchShot(sc.shot, sc.kb);
+  curLines = sc.dynamicLines ? sc.dynamicLines(st) : sc.lines;
+  lineIdx = 0;
+
+  if (sc.chapter) {
+    document.getElementById("chSub").textContent = sc.chapter.sub;
+    document.getElementById("chTitle").textContent = sc.chapter.title;
+    const card = document.getElementById("chCard"); card.classList.add("show");
+    document.getElementById("speaker").textContent = "";
+    document.getElementById("subLine").textContent = "";
+    const tk = playToken;
+    lineTimer = setTimeout(() => { if (tk !== playToken) return; card.classList.remove("show"); showCurrentLine(); }, 2400);
+  } else {
+    const tk = playToken;
+    lineTimer = setTimeout(() => { if (tk === playToken) showCurrentLine(); }, 450);
+  }
+}
+
+function showCurrentLine() {
+  clearTimeout(lineTimer); playToken++;
+  const myToken = playToken;
+  const sc = SCENES[curSceneId];
+  if (lineIdx >= curLines.length) {
+    document.getElementById("interact").innerHTML = "";
+    document.getElementById("pipWin").classList.remove("show");
+    if (sc.lightBandage) renderLightBandage();
+    else if (sc.safetyChoice) renderSafetyChoice(sc.safetyChoice);
+    else if (sc.narrativeBoard) renderNarrativeBoard();
+    else if (sc.slapMini) renderSlapMini(sc.slapMini);
+    else if (sc.breathSniper) renderBreathSniper(sc.breathSniper);
+    else if (sc.isBE) showBEScreen(sc);
+    else if (sc.isEnding) showEndScreen();
+    else if (sc.next) playScene(sc.next);
+    return;
+  }
+
+  // Smooth PiP watchtower reveal during Act 3
+  if (typeof sc.pipStartLine === "number" && lineIdx >= sc.pipStartLine) {
+    document.getElementById("pipWin").classList.add("show");
+  }
+  // Optional non-blocking lantern glint
+  if (sc.optionalGlint && lineIdx === sc.optionalGlint.startLine && !st.spottedLantern) {
+    const g = sc.optionalGlint;
+    const el = document.createElement("div"); el.className = "soft-glint";
+    el.style.left = g.x + "%"; el.style.top = g.y + "%";
+    el.innerHTML = `<span>${g.label}</span>`;
+    el.onclick = e => { e.stopPropagation(); st.spottedLantern = true; sfxPing(880); el.remove(); showBF("眼尖识破：灯笼内侧暗刻西夏联络符"); };
+    document.getElementById("interact").appendChild(el);
+  }
+
+  const line = curLines[lineIdx];
+  if (line.shot) switchShot(line.shot, line.kb || "kb-zoom-in");
+  document.getElementById("speaker").textContent = line.sp;
+  document.getElementById("subLine").textContent = line.t;
+  if (line.sfx === "shot") { sfxShot(); fxHit(true, false); }
+  else if (line.sfx === "drum") sfxDrum();
+  else if (line.sfx === "slash") { sfxSlash(); fxHit(false, false); }
+  if (line.bf) showBF(line.bf);
+
+  const sched = ms => {
+    clearTimeout(lineTimer);
+    lineTimer = setTimeout(() => { if (paused || myToken !== playToken) return; lineIdx++; showCurrentLine(); }, ms);
+  };
+  if (!paused) {
+    // Unhurried 0.85s natural breathing pause after each voice finishes!
+    const spoke = playVoice(line.v, () => { if (!paused && myToken === playToken) sched(850); });
+    if (!spoke) sched(4600);
+  }
+}
+
+function advanceLine() {
+  if (inInteract || paused || !curSceneId) return;
+  playToken++; clearTimeout(lineTimer); stopVoice();
+  document.getElementById("chCard").classList.remove("show");
+  lineIdx++; showCurrentLine();
+}
+
+/* ================= 5 Lightweight Video-Native Interactions ================= */
+
+/* 1. Ultra-Lightweight Single-Tap Bandage (Aligned to shot14 bare forearm wound 75%, 66%) */
+function renderLightBandage() {
+  inInteract = true; document.getElementById("tapHint").style.opacity = "0";
+  document.getElementById("speaker").textContent = "林昭 · 关键物资取舍";
+  document.getElementById("subLine").textContent = "轻点老村长手臂伤口递出无菌纱布，或留给队友应急";
+  const lay = document.getElementById("interact"); lay.innerHTML = "";
+
+  const ring = document.createElement("div"); ring.className = "soft-tap-ring";
+  ring.style.left = "75%"; ring.style.top = "66%";
+  ring.innerHTML = `<div style="font-size:20px;">🩹</div><div>轻点包扎</div><div style="font-size:10px;opacity:0.85;">纱布 -1</div>`;
+  ring.onclick = () => {
+    sfxPing(820); st.med = Math.max(0, st.med - 1); st.usedBandage = true; updateHUD();
+    playScene("S3_AFTER_USE");
+  };
+  const alt = document.createElement("button"); alt.className = "quiet-alt";
+  alt.textContent = "保留无菌纱布 · 只用土布止血";
+  alt.onclick = () => {
+    sfxPing(520); st.usedBandage = false; playScene("S3_AFTER_KEEP");
+  };
+  lay.appendChild(ring); lay.appendChild(alt);
+}
+
+/* 2. Hold Safety Selector to Break the Vow (Aligned to shot04 gloved hand 42%, 76%) */
+function renderSafetyChoice(cfg) {
+  inInteract = true; document.getElementById("tapHint").style.opacity = "0";
+  document.getElementById("cdTrack").classList.add("show");
+  document.getElementById("speaker").textContent = "林昭 · 生死一念";
+  document.getElementById("subLine").textContent = "长按步枪保险栓破戒开枪，或保持克制守住底牌";
+  const lay = document.getElementById("interact"); lay.innerHTML = "";
+  let held = 0, pressing = false, remain = cfg.timeoutSec, done = false, beatT = 0;
+
+  const box = document.createElement("div"); box.className = "safety-hold";
+  box.innerHTML = `
+    <svg class="ring-svg" viewBox="0 0 100 100">
+      <circle cx="50" cy="50" r="45" fill="none" stroke="rgba(255,255,255,0.16)" stroke-width="5"/>
+      <circle id="safeArc" cx="50" cy="50" r="45" fill="none" stroke="#e84c4c" stroke-width="6" stroke-dasharray="283" stroke-dashoffset="283"/>
+    </svg>
+    <div style="font-size:19px;">🔥</div><div style="font-size:12px;font-weight:900;color:var(--gold);">长按开保险</div>
+  `;
+  const alt = document.createElement("button"); alt.className = "quiet-alt";
+  alt.textContent = "收枪死守底牌 · 暗巷潜杀";
+
+  const finish = (broke) => {
+    if (done) return;
+    done = true; clearInterval(activeInterval);
+    document.getElementById("cdTrack").classList.remove("show");
+    document.getElementById("fxTension").classList.remove("on");
+    curImgEl().classList.remove("focus-dark"); lay.innerHTML = "";
+    if (broke) { st.ammo = Math.max(0, st.ammo - 3); st.branch = "gun"; updateHUD(); playScene(cfg.onBreak); }
+    else { st.med = Math.max(0, st.med - 1); st.branch = "stealth"; updateHUD(); playScene(cfg.onKeep); }
+  };
+
+  box.onpointerdown = () => { pressing = true; sfxHeartbeat(76); document.getElementById("fxTension").classList.add("on"); curImgEl().classList.add("focus-dark"); };
+  box.onpointerup = box.onpointerleave = () => { pressing = false; document.getElementById("fxTension").classList.remove("on"); curImgEl().classList.remove("focus-dark"); };
+  alt.onclick = () => finish(false);
+  lay.appendChild(box); lay.appendChild(alt);
+
+  activeInterval = setInterval(() => {
+    if (paused) return;
+    remain -= 0.05;
+    if (pressing) {
+      held += 0.05; beatT += 0.05; if (beatT >= 0.45) { sfxHeartbeat(82); beatT = 0; }
+      const p = Math.min(1, held / cfg.holdSec);
+      document.getElementById("safeArc").setAttribute("stroke-dashoffset", String(283 * (1 - p)));
+      if (p >= 1) finish(true);
+    } else {
+      held = Math.max(0, held - 0.08);
+      document.getElementById("safeArc").setAttribute("stroke-dashoffset", String(283 * (1 - held / cfg.holdSec)));
+    }
+    document.getElementById("cdFill").style.width = Math.max(0, (remain / cfg.timeoutSec) * 100) + "%";
+    if (remain <= 0) finish(false);
+  }, 50);
+}
+
+/* 3. Minimalist Narrative Sandbox (Just pick which storyline to cut to next!) */
+function renderNarrativeBoard() {
+  inInteract = true; document.getElementById("tapHint").style.opacity = "0";
+  document.getElementById("speaker").textContent = "清河村局势 · 剧情调度";
+  document.getElementById("subLine").textContent = "点选你要先切入的场景";
+  const lay = document.getElementById("interact"); lay.innerHTML = "";
+
+  const spots = [
+    { x: 26, y: 74, icon: "🏹", label: "工坊 · 陪马振邦改弩", pick: "forge", next: "S8_FORGE" },
+    { x: 76, y: 24, icon: "🎯", label: "望楼 · 随谢长风校枪", pick: "tower", next: "S8_TOWER" }
+  ];
+  spots.forEach(sp => {
+    const el = document.createElement("div"); el.className = "map-spot";
+    el.style.left = sp.x + "%"; el.style.top = sp.y + "%";
+    el.innerHTML = `<div class="map-ring">${sp.icon}</div><div class="map-tag">${sp.label}</div>`;
+    el.onclick = () => { sfxPing(780); st.boardPick = sp.pick; playScene(sp.next); };
+    lay.appendChild(el);
+  });
+}
+
+/* 4. Clean 4.5s Rapid-Tap Catharsis (Switch to shocked close-up shot12 when tapping starts!) */
+function renderSlapMini(cfg) {
+  inInteract = true; document.getElementById("tapHint").style.opacity = "0";
+  switchShot("shots/shot12_clerk_recoil.jpg", "kb-still");
+  document.getElementById("cdTrack").classList.add("show");
+  document.getElementById("speaker").textContent = "限时出气";
+  document.getElementById("subLine").textContent = "单手狂点，先讨回点利息！";
+  const lay = document.getElementById("interact"); lay.innerHTML = "";
+
+  let cnt = 0, remain = cfg.duration, done = false;
+  const scEl = document.createElement("div"); scEl.className = "slap-score";
+  scEl.innerHTML = `<b id="slapN">0 掌</b><div>狂点连击</div>`;
+  const ring = document.createElement("div"); ring.className = "cheek-ring";
+  const btn = document.createElement("div"); btn.className = "slap-btn"; btn.textContent = "狂点抽他";
+
+  btn.onclick = () => {
+    cnt++; st.slapCount = cnt; sfxSlash(); fxHit(false, false);
+    document.getElementById("slapN").textContent = `${cnt} 掌`;
+    ring.style.transform = "translate(-50%, -50%) scale(1.25)";
+    setTimeout(() => ring.style.transform = "translate(-50%, -50%) scale(1)", 70);
+  };
+  lay.appendChild(scEl); lay.appendChild(ring); lay.appendChild(btn);
+
+  activeInterval = setInterval(() => {
+    if (paused) return;
+    remain -= 0.05;
+    document.getElementById("cdFill").style.width = Math.max(0, (remain / cfg.duration) * 100) + "%";
+    if (remain <= 0 && !done) {
+      done = true; clearInterval(activeInterval);
+      document.getElementById("cdTrack").classList.remove("show");
+      lay.innerHTML = "";
+      showBF(`4.5 秒连抽恶吏 ${cnt} 掌，全村乡勇大快人心`);
+      setTimeout(() => playScene(cfg.next), 650);
+    }
+  }, 50);
+}
+
+/* 5. Hold-Breath Sniper Climax (Aligned to shot09 gate cavalry 52%-86%, 36%) */
+function renderBreathSniper(cfg) {
+  inInteract = true; document.getElementById("tapHint").style.opacity = "0";
+  document.getElementById("cdTrack").classList.add("show");
+  document.getElementById("speaker").textContent = "谢长风 · 望楼屏息";
+  document.getElementById("subLine").textContent = "按住任意处屏息稳枪 → 敌酋入绿圈松手击发";
+  const lay = document.getElementById("interact"); lay.innerHTML = "";
+
+  const layer = document.createElement("div"); layer.className = "breath-layer";
+  const enemy = document.createElement("div"); enemy.className = "enemy-dot"; enemy.textContent = "敌酋";
+  const ret = document.createElement("div"); ret.className = "reticle";
+  const hint = document.createElement("div"); hint.className = "breath-hint";
+  hint.textContent = st.boardPick === "tower" ? "🎯 已提前校枪 · 按住屏息松手击发" : "按住任意处屏息 · 敌酋入圈松手";
+  layer.appendChild(enemy); layer.appendChild(ret); layer.appendChild(hint); lay.appendChild(layer);
+
+  let remain = cfg.duration, holding = false, done = false, tick = 0;
+  let ex = 54, evx = st.boardPick === "tower" ? 13 : 17;
+  const rxBase = 69, ryBase = 36; let rx = rxBase, ry = ryBase;
+
+  const fire = () => {
+    if (done) return;
+    done = true; clearInterval(activeInterval); sfxShot();
+    curImgEl().classList.remove("focus-dark"); document.getElementById("cdTrack").classList.remove("show"); lay.innerHTML = "";
+    const hit = Math.hypot(ex - rx, 36 - ry) <= (st.boardPick === "tower" ? 14 : 11.5);
+    fxHit(true, !hit); st.ammo = Math.max(0, st.ammo - 1); st.sniperHit = hit; updateHUD();
+    setTimeout(() => playScene(hit ? cfg.onHit : cfg.onMiss), 850);
+  };
+  layer.onpointerdown = () => { holding = true; sfxHeartbeat(58); ret.classList.add("steady"); curImgEl().classList.add("focus-dark"); };
+  layer.onpointerup = () => { if (holding) fire(); };
+
+  activeInterval = setInterval(() => {
+    if (paused) return;
+    tick += 0.05; remain -= 0.05;
+    ex += (holding ? evx * 0.42 : evx) * 0.05;
+    if (ex > 86 || ex < 52) evx *= -1;
+    const amp = holding ? 1.0 : 6.0;
+    rx = rxBase + Math.sin(tick * 4.2) * amp; ry = ryBase + Math.cos(tick * 3.1) * (amp * 0.4);
+    enemy.style.left = ex + "%"; enemy.style.top = "36%";
+    ret.style.left = rx + "%"; ret.style.top = ry + "%";
+    document.getElementById("cdFill").style.width = Math.max(0, (remain / cfg.duration) * 100) + "%";
+    if (remain <= 0) { done = true; clearInterval(activeInterval); curImgEl().classList.remove("focus-dark"); document.getElementById("cdTrack").classList.remove("show"); lay.innerHTML = ""; playScene(cfg.onMiss); }
+  }, 50);
+}
+
+/* ================= BE / Ending / Modals ================= */
+function showBEScreen(sc) {
+  inInteract = true; fxHit(false, true);
+  document.getElementById("endBody").innerHTML = `
+    <div style="font-size:44px;font-weight:900;color:var(--red);">☠️ BE</div>
+    <div style="font-size:18px;font-weight:800;margin:6px 0;">清河陷落 · 望楼失守</div>
+    <button class="play-btn" onclick="playScene('${sc.rollbackTo}', true)">⏪ 倒带 15 秒 · 重打望楼狙击</button>
+    <button class="sub-btn" onclick="openModal('treeModal')">🗺️ 故事线回溯图谱</button>
+  `;
+  document.getElementById("endCover").classList.remove("hide");
+}
+function showEndScreen() {
+  stopVoice(); inInteract = true;
+  const grade = st.branch === "stealth" ? "S" : "A";
+  const title = st.branch === "stealth" ? "🏆 清河铁壁 · 暗度陈仓" : "🔥 飞鸽入汴 · 威震边关";
+  const bfs = st.butterflies.map(x => `<div>🦋 ${x}</div>`).join("");
+  document.getElementById("endBody").innerHTML = `
+    <div style="font-size:11px;color:var(--gold);letter-spacing:2px;">第一集完 · 本集蝴蝶效应</div>
+    <div style="font-size:46px;font-weight:900;color:var(--gold);line-height:1.1;">${grade}</div>
+    <div style="font-size:17px;font-weight:800;margin:4px 0;">${title}</div>
+    <div class="bf-list">${bfs}</div>
+    <button class="play-btn" onclick="playScene('S3_BANDAGE', true)">⏪ 回到【纱布抉择】重走另一条线</button>
+    <button class="sub-btn" onclick="openModal('treeModal')">🗺️ 故事线回溯图谱</button>
+  `;
+  document.getElementById("endCover").classList.remove("hide");
+}
+
+function openModal(id) {
+  if (id === "mapPeekModal") {
+    document.getElementById("mapStatusText").innerHTML = `
+      <div>● 当前进度：<b style="color:var(--gold);">${curSceneId ? SCENES[curSceneId].title : "尚未开始"}</b></div>
+      <div>● 物资存量：余弹 ${st.ammo} 发 ｜ 无菌纱布 ${st.med} 份</div>
+      <div>● 局势动向：${st.branch === "gun" ? "枪声已暴露，信鸽飞往汴京" : (st.branch === "stealth" ? "热兵器底牌完好" : "五人暂避清河村，暗流涌动")}</div>
+    `;
+  }
+  if (id === "treeModal") {
+    const tg = document.getElementById("treeGrid"); tg.innerHTML = "";
+    Object.entries(SCENES).forEach(([sid, sc]) => {
+      const open = !!unlockedSnapshots[sid];
+      const d = document.createElement("div"); d.className = "tnode " + (open ? "open" : "lock");
+      d.innerHTML = `<div style="font-weight:700;color:${open?'var(--gold)':'#888'};">${open?'🔓':'🔒'} ${sc.title}</div>
+        <div style="color:var(--muted);margin-top:2px;">${open ? "点击带快照回溯" : "未探索节点"}</div>`;
+      if (open) d.onclick = () => { closeModal("treeModal"); playScene(sid, true); };
+      tg.appendChild(d);
+    });
+  }
+  document.getElementById(id).classList.add("show");
+}
+function closeModal(id) { document.getElementById(id).classList.remove("show"); }
+
+function startEpisode() {
+  initAudio();
+  document.getElementById("startCover").classList.add("hide");
+  document.getElementById("endCover").classList.add("hide");
+  st = clone(INIT_STATE); scenesVisited = 0; paused = false;
+  document.getElementById("btnPause").textContent = "⏸";
+  updateHUD(); playScene("S1_CRASH");
+}
+function restart() { unlockedSnapshots = {}; startEpisode(); }
+function togglePause() {
+  if (!curSceneId) return;
+  paused = !paused;
+  document.getElementById("btnPause").textContent = paused ? "▶" : "⏸";
+  if (paused) { playToken++; clearTimeout(lineTimer); stopVoice(); }
+  else if (!inInteract) showCurrentLine();
+}
+function toggleVoice() {
+  voiceOn = !voiceOn;
+  const b = document.getElementById("btnVoice");
+  b.textContent = voiceOn ? "🔊 配音" : "🔇 静音";
+  b.classList.toggle("on", voiceOn);
+  if (!voiceOn) { stopVoice(); if (curSceneId && !inInteract && !paused) showCurrentLine(); }
+}
+
+const embers = Array.from({ length: 20 }, () => ({ x: Math.random(), y: Math.random(), r: 1 + Math.random()*1.8, vy: 0.0006 + Math.random()*0.0014 }));
+function drawFX() {
+  const c = document.getElementById("fxCanvas"), rc = c.getBoundingClientRect();
+  if (c.width !== Math.floor(rc.width) || c.height !== Math.floor(rc.height)) { c.width = Math.max(200, Math.floor(rc.width)); c.height = Math.max(360, Math.floor(rc.height)); }
+  const ctx = c.getContext("2d"); ctx.clearRect(0, 0, c.width, c.height);
+  embers.forEach(e => { e.y -= e.vy; if (e.y < 0) { e.y = 1; e.x = Math.random(); } ctx.fillStyle = "rgba(255,175,80,0.38)"; ctx.beginPath(); ctx.arc(e.x*c.width, e.y*c.height, e.r, 0, Math.PI*2); ctx.fill(); });
+  requestAnimationFrame(drawFX);
+}
+updateHUD(); drawFX();
+</script>
+</body>
+</html>
